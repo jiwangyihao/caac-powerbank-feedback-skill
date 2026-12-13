@@ -1,0 +1,19 @@
+# Personal form data and generated files
+output/
+private/
+*.json
+*.jsonl
+*.docx
+!/skills/caac-powerbank-feedback/assets/template.docx
+*.txt
+*.eml
+*.pdf
+*.odt
+~$*
+.env
+.env.*
+
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
