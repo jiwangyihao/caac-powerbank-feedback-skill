@@ -2,6 +2,8 @@
 """Fill the CAAC feedback form and prepare a plain-text email for review."""
 
 import argparse
+from email.message import EmailMessage
+from email.policy import SMTP
 import hashlib
 from http.client import HTTPException
 from io import BytesIO
@@ -25,6 +27,9 @@ COLUMNS = ("clause", "content", "suggestion", "reason")
 HEADER = ["序号", "条款", "内容", "修订意见", "修订理由、依据"]
 FORM_FILE = "feedback.docx"
 MAIL_FILE = "email.txt"
+EML_FILE = "draft.eml"
+RECIPIENT = "dg@caac.gov.cn"
+DOCX_SUBTYPE = "vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 
 def read_template(args):
@@ -165,25 +170,34 @@ def generate_form(template, info, rows):
     return buffer.getvalue()
 
 
-def draft_email(info, count):
+def draft_email(info, count, form):
     title = "中国民航局关于旅客携带充电宝乘机的规定（征求意见稿）"
-    return (
-        "收件人：dg@caac.gov.cn\n"
-        f"主题：关于《{title}》的反馈意见\n"
-        f"附件：{FORM_FILE}\n\n"
-        "正文：\n中国民用航空局运输司：\n\n"
+    subject = f"关于《{title}》的反馈意见"
+    body = (
+        "中国民用航空局运输司：\n\n"
         f"您好！现就《{title}》提出 {count} 条意见，详见附件《意见反馈表》。"
         "感谢审阅。\n\n"
         f"{info['name']}\n联系人：{info['contact']}\n"
         f"联系电话：{info['phone']}\n邮箱：{info['email']}\n"
     )
+    review = f"收件人：{RECIPIENT}\n主题：{subject}\n附件：{FORM_FILE}\n\n正文：\n{body}"
+
+    # Contact information is not permission to select a sending account.
+    draft = EmailMessage(policy=SMTP)
+    draft["X-Unsent"] = "1"
+    draft["To"] = RECIPIENT
+    draft["Subject"] = subject
+    draft.set_content(body, charset="utf-8", cte="base64")
+    draft.add_attachment(form, maintype="application", subtype=DOCX_SUBTYPE,
+                         filename="意见反馈表.docx", disposition="attachment")
+    return review.encode("utf-8"), draft.as_bytes()
 
 
-def save(directory, form, mail):
+def save(directory, files):
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     created = []
     try:
-        for filename, content in [(FORM_FILE, form), (MAIL_FILE, mail.encode("utf-8"))]:
+        for filename, content in files:
             path = directory / filename
             # Exclusive creation also protects existing templates, links and prior drafts.
             fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
@@ -213,10 +227,11 @@ def main():
     try:
         info, rows = read_input(args)
         form = generate_form(read_template(args), info, rows)
-        save(args.output_dir, form, draft_email(info, len(rows)))
+        review, eml = draft_email(info, len(rows), form)
+        save(args.output_dir, [(FORM_FILE, form), (MAIL_FILE, review), (EML_FILE, eml)])
     except (ValueError, OSError, HTTPException) as error:
         parser.error(str(error))
-    print(f"已生成并校验 {args.output_dir / FORM_FILE}，邮件草稿 {args.output_dir / MAIL_FILE}。")
+    print(f"已生成并校验 {args.output_dir / FORM_FILE}，同目录下有 {MAIL_FILE} 和 {EML_FILE}。")
     print("尚未发送。请本人核对官网期限、收件人、主题、正文与附件。")
 
 

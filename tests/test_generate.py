@@ -1,5 +1,7 @@
 """Offline, end-to-end checks using only fictitious contact details."""
 
+from email import policy
+from email.parser import BytesParser
 import hashlib
 import json
 import os
@@ -45,6 +47,7 @@ class FeedbackTests(unittest.TestCase):
         self.out = self.work / "草稿"
         self.form = self.out / "feedback.docx"
         self.mail = self.out / "email.txt"
+        self.eml = self.out / "draft.eml"
         self.data = {
             "name": "示例单位 <甲 & 乙>",
             "contact": "示例旅客",
@@ -100,6 +103,33 @@ class FeedbackTests(unittest.TestCase):
                     self.assertEqual(before.read(name), after.read(name), name)
         self.assertEqual(hashlib.sha256(TEMPLATE.read_bytes()).hexdigest(), DIGEST)
 
+    def assert_eml_matches_form(self):
+        raw = self.eml.read_bytes()
+        self.assertNotIn(b"\n", raw.replace(b"\r\n", b""))
+        message = BytesParser(policy=policy.strict).parsebytes(raw)
+        self.assertEqual(message["X-Unsent"], "1")
+        self.assertEqual(message.get_all("To"), ["dg@caac.gov.cn"])
+        for header in ("From", "Cc", "Bcc"):
+            self.assertNotIn(header, message)
+        self.assertEqual(message["Subject"], "关于《中国民航局关于旅客携带充电宝乘机的规定（征求意见稿）》的反馈意见")
+        self.assertEqual(message.get_content_type(), "multipart/mixed")
+        body = message.get_body(preferencelist=("plain",))
+        self.assertEqual(body.get_content_charset(), "utf-8")
+        review = self.mail.read_text(encoding="utf-8")
+        self.assertIn(f"主题：{message['Subject']}\n", review)
+        self.assertEqual(body.get_content().replace("\r\n", "\n"), review.split("正文：\n", 1)[1])
+        attachment, = message.iter_attachments()
+        self.assertEqual(attachment.get_filename(), "意见反馈表.docx")
+        self.assertEqual(attachment.get_content_disposition(), "attachment")
+        self.assertEqual(attachment.get_content_type(),
+                         "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+        self.assertEqual(attachment.get_payload(decode=True), self.form.read_bytes())
+
+    def test_eml_uses_actual_completed_form_and_utf8_body(self):
+        self.from_stdin()
+        self.assert_eml_matches_form()
+        self.assertNotEqual(self.form.read_bytes(), TEMPLATE.read_bytes())
+
     def test_json_file_expands_past_blank_rows_and_preserves_characters(self):
         self.data["opinions"] = [
             {"clause": f"条款 {i}", "content": "100 < Wh ≤ 160 & “批准”",
@@ -114,6 +144,7 @@ class FeedbackTests(unittest.TestCase):
             expected.append([str(i), *[v.replace("\r\n", "\n") for v in item.values()]])
         self.assertEqual(table_rows(document(self.form)), expected)
         self.assertIn("7 条意见", self.mail.read_text(encoding="utf-8"))
+        self.assert_eml_matches_form()
 
     def test_cli_repeated_opinions_and_local_template(self):
         blank = self.work / "空白 表格.docx"
@@ -126,6 +157,7 @@ class FeedbackTests(unittest.TestCase):
         self.assertEqual(table_rows(document(self.form)), [HEADER, ["1", *first], ["2", *second]])
         self.assertIn("示例旅客（个人）", self.mail.read_text(encoding="utf-8"))
         self.assertEqual(hashlib.sha256(blank.read_bytes()).hexdigest(), DIGEST)
+        self.assert_eml_matches_form()
 
     def test_invalid_inputs_never_leave_partial_outputs(self):
         opinion = self.data["opinions"][0]
@@ -144,6 +176,7 @@ class FeedbackTests(unittest.TestCase):
         self.from_stdin("--template", TEMPLATE, "--download", success=False)
         self.assertFalse(self.form.exists())
         self.assertFalse(self.mail.exists())
+        self.assertFalse(self.eml.exists())
 
     def test_modified_or_missing_template_is_rejected(self):
         other = self.work / "other.docx"
@@ -153,6 +186,7 @@ class FeedbackTests(unittest.TestCase):
         self.assertIn("SHA-256", result.stderr)
         self.assertFalse(self.form.exists())
         self.assertFalse(self.mail.exists())
+        self.assertFalse(self.eml.exists())
 
     def test_no_overwrite_of_template_or_existing_draft(self):
         self.out.mkdir()
@@ -165,6 +199,15 @@ class FeedbackTests(unittest.TestCase):
         self.from_stdin(success=False)
         self.assertEqual(self.mail.read_text(encoding="utf-8"), "先前的草稿")
         self.assertFalse(self.form.exists())
+        self.assertFalse(self.eml.exists())
+
+    def test_eml_collision_rolls_back_both_new_files(self):
+        self.out.mkdir()
+        self.eml.write_bytes(b"existing private draft")
+        self.from_stdin(success=False)
+        self.assertEqual(self.eml.read_bytes(), b"existing private draft")
+        self.assertFalse(self.form.exists())
+        self.assertFalse(self.mail.exists())
 
     def test_install_all_in_isolated_home_and_preserve_personal_skill(self):
         home = self.work / "home"
@@ -177,6 +220,7 @@ class FeedbackTests(unittest.TestCase):
         for folder in destinations:
             dest = home / folder / SKILL.name
             for relative in ("SKILL.md", "references/draft-summary.md", "references/arguments.md",
+                             "references/delivery.md",
                              "assets/template.docx", "scripts/generate_feedback_docx.py"):
                 self.assertEqual((dest / relative).read_bytes(), (SKILL / relative).read_bytes())
         installed = home / ".omp/agent/skills" / SKILL.name

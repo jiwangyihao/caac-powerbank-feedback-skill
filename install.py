@@ -20,6 +20,7 @@ FILES = (
     "assets/template.docx",
     "references/draft-summary.md",
     "references/arguments.md",
+    "references/delivery.md",
     "scripts/generate_feedback_docx.py",
 )
 
