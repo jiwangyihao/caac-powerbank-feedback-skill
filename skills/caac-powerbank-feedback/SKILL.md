@@ -9,6 +9,8 @@ description: 就民航局 2026 年旅客携带充电宝乘机规定征求意见�
 
 以下路径均相对于本 `SKILL.md` 所在目录。按顺序完成；征集已结束时不进入提交流程。不要批量生成不同身份或轮换措辞的信件。
 
+没有本地安装或链接打不开时，见文末[完整技能下载与导入](#完整技能下载与导入)。在线读取时按当前来源解析相对路径，能读到本页不代表已取得脚本和空表。
+
 ## 1. 先查官网、附件与今天的日期
 
 打开[民航局意见征集栏目](https://www.caac.gov.cn/HDJL/YJZJ/)及[公告原文](https://www.caac.gov.cn/HDJL/YJZJ/202612/t20261211_232202.html)，查有无更正、延期或新版本。核对署名、发布日期、收件人、两件附件及当前日期（北京时间），向用户报告来源和结论。用[六条摘要与原文链接](references/draft-summary.md)定位，逐条以最新 PDF 为准。
@@ -61,3 +63,28 @@ JSON 对象需含 `name`（单位或个人名称）、`contact`、`phone`、`ema
 - **L4 云端或手动**：交付可下载的成品 DOCX，以及分开的收件人、主题、正文三个纯文本复制块和约 30 秒手机步骤。不能产出文件就给可直接填入五列的意见和官方空表链接，指导本人本地生成；不冒称已附文件。未授权处理联系方式时由本人本地补齐。
 
 默认停在草稿，由本人审阅后自行发送。**禁止自动发信。** 只有在本人看过这次最终邮件及附件后，逐次明确要求“确认用我的个人邮箱把本次展示的这封邮件和这份附件发送给该收件人”，且确有已授权的个人邮箱工具时，才可代为单次发送。审阅文案、同意生成、预先授权、沉默均不算；任何内容、附件、账号或收件人变化都要重新展示并取得新确认。不得索取邮箱凭据、抄送、群发、定时投递或自动重试；结果不明先请本人查已发送文件夹，不重复提交。
+
+## 完整技能下载与导入
+
+若卡在下载 npm 安装工具这一步，macOS / Linux 可只对本次命令使用国内 npm 源：
+
+```sh
+NPM_CONFIG_REGISTRY=https://registry.npmmirror.com npx skills add jiwangyihao/caac-powerbank-feedback-skill
+```
+
+这只改变本次 npm 包的下载来源，不修改系统或用户的默认源，也不改变从 GitHub 拉取仓库的地址。若失败的是 Git 拉取，请改用下面的完整源码包，不要反复换 npm 源。
+
+**完整导入，不要只保存 `SKILL.md`。** 下载 [GitHub 源码 ZIP](https://github.com/jiwangyihao/caac-powerbank-feedback-skill/archive/refs/heads/main.zip) 并解压，把其中整个 `skills/caac-powerbank-feedback/` 目录复制到客户端的技能目录中，保留 `references/`、`scripts/`、`assets/` 三个子目录。已有同名目录不要覆盖。也可在解压后的仓库根目录使用 `install.py`。如果已有自己核验过的可信 Git 镜像，先与[上游提交记录](https://github.com/jiwangyihao/caac-powerbank-feedback-skill/commits/main/)比对提交号再导入。公开仓库不需要提供令牌、密码或个人资料，不要把凭据交给中转站。
+
+逐个下载时，按表中位置保存全部六个文件。相对路径从所选来源的 `SKILL.md` 所在目录解析，不要在不同版本之间拼接脚本和说明。`@main` 跟随分支，但 CDN 可能缓存旧内容；HTTP 200 也不代表最新。网络可用性因地区而异，版本存疑时以同一提交的完整源码包为准。
+
+| 技能目录中的位置 | GitHub 原文件 | Fastly / jsDelivr 备选 |
+| --- | --- | --- |
+| `SKILL.md` | [五步流程](https://raw.githubusercontent.com/jiwangyihao/caac-powerbank-feedback-skill/main/skills/caac-powerbank-feedback/SKILL.md) | [五步流程](https://fastly.jsdelivr.net/gh/jiwangyihao/caac-powerbank-feedback-skill@main/skills/caac-powerbank-feedback/SKILL.md) |
+| `references/arguments.md` | [可选论据](https://raw.githubusercontent.com/jiwangyihao/caac-powerbank-feedback-skill/main/skills/caac-powerbank-feedback/references/arguments.md) | [可选论据](https://fastly.jsdelivr.net/gh/jiwangyihao/caac-powerbank-feedback-skill@main/skills/caac-powerbank-feedback/references/arguments.md) |
+| `references/delivery.md` | [四级交付](https://raw.githubusercontent.com/jiwangyihao/caac-powerbank-feedback-skill/main/skills/caac-powerbank-feedback/references/delivery.md) | [四级交付](https://fastly.jsdelivr.net/gh/jiwangyihao/caac-powerbank-feedback-skill@main/skills/caac-powerbank-feedback/references/delivery.md) |
+| `references/draft-summary.md` | [草案摘要](https://raw.githubusercontent.com/jiwangyihao/caac-powerbank-feedback-skill/main/skills/caac-powerbank-feedback/references/draft-summary.md) | [草案摘要](https://fastly.jsdelivr.net/gh/jiwangyihao/caac-powerbank-feedback-skill@main/skills/caac-powerbank-feedback/references/draft-summary.md) |
+| `scripts/generate_feedback_docx.py` | [本地填表脚本](https://raw.githubusercontent.com/jiwangyihao/caac-powerbank-feedback-skill/main/skills/caac-powerbank-feedback/scripts/generate_feedback_docx.py) | [本地填表脚本](https://fastly.jsdelivr.net/gh/jiwangyihao/caac-powerbank-feedback-skill@main/skills/caac-powerbank-feedback/scripts/generate_feedback_docx.py) |
+| `assets/template.docx` | [官方空白表](https://raw.githubusercontent.com/jiwangyihao/caac-powerbank-feedback-skill/main/skills/caac-powerbank-feedback/assets/template.docx) | [尝试下载，可能返回 403](https://fastly.jsdelivr.net/gh/jiwangyihao/caac-powerbank-feedback-skill@main/skills/caac-powerbank-feedback/assets/template.docx) |
+
+**空表例外：** Fastly 的 DOCX 链接可能返回 403。请改用[民航局附件 2](https://www.caac.gov.cn/HDJL/YJZJ/202612/P020261211592900745446.docx)、上表的 GitHub 原件或 ZIP 内的空表，保存到 `assets/template.docx`；也可让脚本用 `--download` 从民航局下载。不能把错误页另存为 Word。原件 SHA-256：`92d56a0816cb804ba8941df1fdf2ee8d2dd7facce02f1553c2188ab41ad37cda`；脚本会校验，不匹配就停止。
